@@ -116,6 +116,7 @@
   .hintBtn { color: var(--ink); border-color: var(--yellow); font-size: 17px; }
   .hintBtn:disabled { opacity: .7; border-color: var(--card); }
   .hintDone { font-weight: 800; color: var(--yellow); font-size: 18px; }
+  .gamePick[hidden], .lbl[hidden], .menuTV[hidden] { display: none; }
   .gamePick { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 6px; }
   .gamePick button { font: inherit; font-weight: 800; font-size: 18px; text-align: left; border: 2px solid #4a3d96; background: transparent; color: var(--ink);
     border-radius: 14px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; }
@@ -154,7 +155,7 @@
   .masterbar .btn { font-size: 14px; padding: 8px; }
   .status { position: fixed; top: 6px; right: 8px; font-size: 12px; color: var(--muted); z-index: 9; }
 </style>
-<script>(function(){var B="202611081653";function chk(force){fetch("versao.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(!j||j.build===B||new URLSearchParams(location.search).get("_v")===j.build)return;var livre=true;try{livre=!S||((S.phase==="lobby"||!S.phase)&&!(S.players||[]).length)}catch(e){}if(force||livre){var u=new URL(location.href);u.searchParams.set("_v",j.build);location.replace(u.toString())}}).catch(function(){})}chk(true);setInterval(function(){chk(false)},120000)})();</script>
+<script>(function(){var B="202612160918";function chk(force){fetch("versao.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(!j||j.build===B||new URLSearchParams(location.search).get("_v")===j.build)return;var livre=true;try{livre=!S||((S.phase==="lobby"||!S.phase)&&!(S.players||[]).length)}catch(e){}if(force||livre){var u=new URL(location.href);u.searchParams.set("_v",j.build);location.replace(u.toString())}}).catch(function(){})}chk(true);setInterval(function(){chk(false)},120000)})();</script>
 </head>
 <body>
 <div class="status" id="status"></div>
@@ -188,7 +189,7 @@
   </div>
   <div class="card" id="masterPanel">
     <h2>👑 Você é o mestre</h2>
-    <div class="lbl">Qual jogo?</div><div class="gamePick" id="optGame"></div>
+    <div class="lbl" id="lblGame">Qual jogo?</div><div class="gamePick" id="optGame"></div>
     <div id="dsOpts">
       <div class="lbl">Rodadas</div><div class="opt" id="optRounds"></div>
       <div class="lbl">Tentativas erradas por pessoa</div><div class="opt" id="optAttempts"></div>
@@ -206,6 +207,7 @@
     <p class="muted" id="waitSettings" style="margin:6px 0 0"></p>
   </div>
   <button class="btn green" id="startBtn">Iniciar partida</button>
+  <button class="btn ghost menuTV" hidden>☰ Voltar ao menu de jogos na TV</button>
 </section>
 
 <!-- PALAVRA (desenhista) -->
@@ -286,21 +288,22 @@
     <div class="big" id="eWinner"></div>
     <div class="rank" id="eRank"></div>
     <button class="btn green" id="lobbyBtn">Nova partida</button>
+    <button class="btn ghost menuTV" hidden>☰ Voltar ao menu de jogos na TV</button>
     <p class="muted" id="eWait">Aguardando o mestre…</p>
   </div>
 </section>
 
-<script src="avatar.js?v=202611081653"></script>
-<script src="paises.js?v=202611081653"></script>
-<script src="mapa-dados.js?v=202611081653"></script>
-<script src="mapa.js?v=202611081653"></script>
+<script src="avatar.js?v=202612160918"></script>
+<script src="paises.js?v=202612160918"></script>
+<script src="mapa-dados.js?v=202612160918"></script>
+<script src="mapa.js?v=202612160918"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=202611081653"></script>
-<script src="online.js?v=202611081653"></script>
+<script src="firebase-config.js?v=202612160918"></script>
+<script src="online.js?v=202612160918"></script>
 <script>if (!new URLSearchParams(location.search).get("sala")) document.addEventListener("DOMContentLoaded", function () { document.getElementById("sala").style.display = ""; });</script>
-<script src="celular.js?v=202611081653"></script>
-<script src="cel-jogos.js?v=202611081653"></script>
+<script src="celular.js?v=202612160918"></script>
+<script src="cel-jogos.js?v=202612160918"></script>
 </body>
 </html>

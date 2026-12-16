@@ -62,7 +62,7 @@
     const game = {
       phase: 'lobby',            // lobby | word | drawing | reveal | end
       settings: {
-        gameId: 'desenha', music: true,
+        gameId: opts.jogoFixo || 'desenha', music: true,
         // Desenha Aí
         rounds: 2, attempts: 3, time: 90, hints: true, showLetters: true, categories: Object.keys(CATEGORIAS),
         // Telefone sem fio
@@ -306,7 +306,7 @@
           if (Number.isInteger(n.attempts) && n.attempts >= 0 && n.attempts <= 10) s.attempts = n.attempts;
           if (Number.isInteger(n.time) && n.time >= 0 && n.time <= 600) s.time = n.time;
           if (typeof n.music === 'boolean') s.music = n.music;
-          if (['desenha', 'telefone', 'bandeiras'].indexOf(n.gameId) >= 0) s.gameId = n.gameId;
+          if (!opts.jogoFixo && ['desenha', 'telefone', 'bandeiras'].indexOf(n.gameId) >= 0) s.gameId = n.gameId;
           if (typeof n.hints === 'boolean') s.hints = n.hints;
           if (typeof n.showLetters === 'boolean') s.showLetters = n.showLetters;
           const num = (k, lo, hi) => { if (Number.isInteger(n[k]) && n[k] >= lo && n[k] <= hi) s[k] = n[k]; };
@@ -316,6 +316,9 @@
           if (Array.isArray(n.categories)) { const c = n.categories.filter(k => CATEGORIAS[k]); if (c.length) s.categories = c; }
           break;
         }
+        case 'menu':                        // o mestre manda a TV voltar ao menu de jogos
+          if (isMaster) broadcastTV('menu', {});
+          return;
         case 'music':                       // o mestre liga/desliga a música a qualquer momento
           if (!isMaster) return;
           game.settings.music = !!a.on; break;

@@ -31,6 +31,7 @@ window.CelJogos = (function () {
     buildOpts();
     const st = s.settings;
     const gp = $('optGame'); gp.innerHTML = '';
+    gp.hidden = $('lblGame').hidden = !!s.jogoFixo;                     // já veio escolhido do menu da TV
     GAMES.forEach(([id, ico, nome, desc]) => {
       const b = document.createElement('button');
       if (s.gameId === id) b.className = 'sel';

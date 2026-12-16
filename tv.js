@@ -162,6 +162,7 @@ function avatarHTML(pid, name, cls) {
 }
 function playerById(pid) { return S && S.players.find(p => p.pid === pid); }
 es.addEventListener('draw', (e) => applyOps(JSON.parse(e.data)));
+es.addEventListener('menu', () => { if (window.irMenu) window.irMenu(); });
 es.addEventListener('buzz', () => SFX.buzz());
 es.addEventListener('hint', () => {
   SFX.hint();
@@ -337,5 +338,31 @@ setInterval(() => {
   if (S.timerRunning && sec <= 5 && sec > 0 && sec !== lastSec) SFX.tick();
   lastSec = sec;
 }, 200);
+
+// ---------- voltar ao menu de jogos ----------
+// na sala e no fim fica à vista; durante a partida só aparece ao mexer no controle ou no mouse
+(function () {
+  const b = $('menuBtn'); if (!b || !window.irMenu) return;
+  let some = null, conf = null;
+  const normal = () => { conf = null; b.textContent = '☰ Menu de jogos'; };
+  const parado = () => !S || S.phase === 'lobby' || S.phase === 'end';
+  setInterval(() => { if (parado()) b.hidden = false; else if (!some) b.hidden = true; }, 400);
+  const mostra = () => { b.hidden = false; clearTimeout(some); some = setTimeout(() => { some = null; normal(); }, 5000); };
+  ['mousemove', 'keydown', 'touchstart'].forEach((e) => document.addEventListener(e, mostra));
+  document.addEventListener('keydown', (e) => { if (/^Arrow/.test(e.key)) b.focus(); });
+  b.onclick = (e) => {
+    e.stopPropagation();
+    if (!S || !S.players.length || conf) return window.irMenu();
+    b.textContent = 'Fechar a sala? Aperte de novo'; conf = true; mostra();
+  };
+  normal();
+})();
+// nome do jogo escolhido no menu
+(function () {
+  const j = new URLSearchParams(location.search).get('jogo'), N = { telefone: ['Telefone', 'sem fio'], bandeiras: ['Jogo das', 'Bandeiras'] }[j];
+  if (!N) return;
+  const l = document.querySelector('#s-lobby .logo'); l.querySelector('.a').textContent = N[0]; l.querySelector('.b').textContent = N[1];
+  document.title = N.join(' ') + ' — TV (online)';
+})();
 
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }

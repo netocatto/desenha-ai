@@ -104,6 +104,9 @@
     return s;
   }
 
+  // jogo escolhido no menu da TV (?jogo=...); sem isso, o mestre escolhe no celular como antes
+  const JOGO = ['desenha', 'telefone', 'bandeiras'].indexOf(params.get('jogo')) >= 0 ? params.get('jogo') : null;
+
   if (ROLE === 'tv') initTV(); else initPlayer();
 
   // ============================================================ TV (hospeda a sala)
@@ -111,7 +114,7 @@
     let db = null, code = null, game = null;
     const tvConns = new Set();
     const players = new Map();          // uid -> objeto cliente do core
-    const pending = {}; let flushing = false;
+    const pending = {}; let flushing = false, saindo = false;
 
     window.EventSource = function () {
       const es = new FakeES();
@@ -132,7 +135,7 @@
     function flush() {
       flushing = false;
       const u = {}; Object.keys(pending).forEach((k) => { u[k] = pending[k]; delete pending[k]; });
-      if (Object.keys(u).length) Promise.resolve(db.update('salas/' + code + '/views', u)).catch((e) => console.warn(e));
+      if (Object.keys(u).length && !saindo) Promise.resolve(db.update('salas/' + code + '/views', u)).catch((e) => console.warn(e));
     }
     function send(client, event, data) {
       if (client.role === 'tv') return client.es.emit(event, data);
@@ -157,9 +160,10 @@
       const base = new URL('./', location.href).href;
       game = DesenhaCore({
         categorias: window.PALAVRAS,
+        jogoFixo: JOGO,
         send,
-        joinURL: () => base + '?sala=' + code,
-        extraView: () => ({ tunnel: null, canTunnel: false, sv: 'online', sala: code }),
+        joinURL: () => base + '?sala=' + code + (JOGO ? '&jogo=' + JOGO : ''),
+        extraView: () => ({ tunnel: null, canTunnel: false, sv: 'online', sala: code, jogoFixo: JOGO }),
         log: (m) => console.log('[jogo]', m),
       });
       window.__jogo = { game, code: () => code };
@@ -208,6 +212,15 @@
       atualizar(); setInterval(atualizar, 10 * 60 * 1000);
     });
     ready.catch((e) => fatal(e.message));
+
+    // fecha a sala e volta para o menu de jogos
+    window.irMenu = async function () {
+      saindo = true;
+      const ir = () => { location.href = new URL('../', location.href).href; };
+      setTimeout(ir, 1500);
+      try { if (db && code) { await db.cancelOnDisconnect('salas/' + code + '/host'); await db.remove('salas/' + code); } } catch { }
+      ir();
+    };
   }
 
   // ============================================================ CELULAR

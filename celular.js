@@ -167,6 +167,7 @@ function renderLobby(s) {
   }
   const st = s.settings;
   $('masterPanel').style.display = s.me.isMaster ? '' : 'none';
+  document.querySelectorAll('.menuTV').forEach(b => { b.hidden = !(s.me.isMaster && s.sala); });
   $('waitPanel').style.display = s.me.isMaster ? 'none' : '';
   $('startBtn').style.display = s.me.isMaster ? '' : 'none';
   const timeLbl = st.time ? st.time + 's' : 'sem limite';
@@ -441,10 +442,22 @@ function renderEnd(s) {
   const sorted = [...s.players].sort((a, b) => b.score - a.score);
   $('eWinner').textContent = sorted[0] ? `🏆 ${sorted[0].name}` : '';
   $('eRank').innerHTML = rankHTML(s);
+  document.querySelectorAll('.menuTV').forEach(b => { b.hidden = !(s.me.isMaster && s.sala); });
   $('lobbyBtn').style.display = s.me.isMaster ? '' : 'none';
   $('eWait').style.display = s.me.isMaster ? 'none' : '';
 }
 $('lobbyBtn').onclick = () => api('lobby');
+
+// ---------- voltar ao menu de jogos (só o mestre, e só na versão online) ----------
+document.querySelectorAll('.menuTV').forEach(b => b.onclick = () => {
+  if (b.dataset.ok) { api('menu'); b.textContent = 'Voltando ao menu…'; return; }
+  b.dataset.ok = 1; b.textContent = 'Isso fecha a sala. Toque de novo para confirmar';
+  setTimeout(() => { delete b.dataset.ok; b.textContent = '☰ Voltar ao menu de jogos na TV'; }, 4000);
+});
+(function () {
+  const N = { telefone: ['Telefone', 'sem fio'], bandeiras: ['Jogo das', 'Bandeiras'] }[new URLSearchParams(location.search).get('jogo')];
+  if (N) document.querySelectorAll('#s-join h1, #s-lobby h1').forEach(h => { h.querySelector('.a').textContent = N[0]; h.querySelector('.b').textContent = N[1]; });
+})();
 
 // ---------- cronômetros ----------
 setInterval(() => {
