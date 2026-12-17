@@ -58,7 +58,7 @@ async function api(type, extra = {}) {
 }
 
 // ---------- entrar ----------
-$('name').value = LS.get('da_name') || (LS.get('qm_nome') || '').slice(0, $('name').maxLength > 0 ? $('name').maxLength : 14);
+$('name').value = Sessao.nome();
 // ---------- avatar ----------
 let avChoice = LS.get('da_avc') || '';            // 'm' | 'f' | 'none' | '' (ainda não escolheu)
 let myAvatar = LS.get('da_avatar') || null;
@@ -100,7 +100,7 @@ async function join() {
     const r = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, pid, avatar: (avChoice === 'm' || avChoice === 'f') ? myAvatar : null }) });
     const j = await r.json();
     if (!r.ok) { $('joinErr').textContent = j.error || 'Erro'; return; }
-    pid = j.pid; LS.set('da_pid', pid); LS.set('da_name', name); LS.set('qm_nome', name);
+    pid = j.pid; LS.set('da_pid', pid); Sessao.nome(name);
     $('joinErr').textContent = '';
     connect();
     if (j.state) onState(j.state);
