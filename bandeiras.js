@@ -45,6 +45,7 @@
       clear();
       idx += 1;
       if (idx >= fila.length) return ctx.finish();
+      ctx.libera();              // quem chegou no meio entra a partir desta bandeira
       const p = fila[idx];
       const revealMs = S.bdSpeed * 1000;
       atual = { code: p.code, estilo: proximoEstilo(), seed: Math.floor(Math.random() * 1e9),

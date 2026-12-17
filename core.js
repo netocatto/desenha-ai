@@ -11,6 +11,7 @@
   'use strict';
 
   const REVEAL_MS = 7000;
+  const QR_MS = 45000;           // quanto tempo o QR code fica no canto da TV
   const MAX_JOGADORES = 30;
   const PTS_ACERTO = 10;        // pontos de quem adivinha
   const PTS_DESENHISTA = 5;     // pontos de quem desenhou
@@ -93,7 +94,13 @@
       game.used.add(p.w);
       return p;
     }
-    function guessers() { return order.filter(pid => pid !== game.drawerId); }
+    function guessers() { return order.filter(pid => pid !== game.drawerId && !espera(pid)); }
+    // quem chega no meio da partida só espera: entra de verdade quando começa uma rodada nova
+    function espera(pid) { const p = players.get(pid); return !!(p && p.espera); }
+    function libera() { players.forEach(p => { p.espera = false; }); }
+    // o mestre pode mostrar o QR code num canto da TV durante a partida; some sozinho
+    let qrTimer = null;
+    function mostraQR(on) { clearTimeout(qrTimer); game.qr = !!on; if (on) qrTimer = setTimeout(() => { game.qr = false; broadcastState(); }, QR_MS); }
     function remainingMs() {
       if (game.phase !== 'drawing') return null;
       if (game.pausedRemaining != null) return game.pausedRemaining;
@@ -134,7 +141,7 @@
         phase: game.phase,
         players: order.map(pid => {
           const p = players.get(pid);
-          return { pid, name: p.name, score: p.score, connected: p.conns > 0, isMaster: pid === masterId, av: !!p.avatar,
+          return { pid, name: p.name, score: p.score, connected: p.conns > 0, isMaster: pid === masterId, av: !!p.avatar, espera: !!p.espera,
             attemptsUsed: game.attemptsUsed[pid] || 0 };
         }),
         masterId,
@@ -159,6 +166,7 @@
         }) : null,
         revealMs: game.revealUntil ? Math.max(0, game.revealUntil - Date.now()) : null,
         joinURL: opts.joinURL(),
+        qr: !!game.qr,
         gameId: game.settings.gameId,
         palavras: palavrasInfo,
         v: version,
@@ -171,7 +179,7 @@
       const v = publicView();
       if (client.role === 'player') {
         const me = players.get(client.pid);
-        v.me = me ? { pid: me.pid, name: me.name, score: me.score, isMaster: me.pid === masterId,
+        v.me = me ? { pid: me.pid, name: me.name, score: me.score, isMaster: me.pid === masterId, espera: !!me.espera,
           isDrawer: me.pid === game.drawerId,
           attemptsLeft: game.settings.attempts === 0 ? null : game.settings.attempts - (game.attemptsUsed[me.pid] || 0),
           hintVoted: game.hintVotes.indexOf(me.pid) >= 0 } : null;
@@ -198,12 +206,12 @@
     }
     function startGame() {
       players.forEach(p => { p.score = 0; });
-      game.round = 0; game.used.clear();
+      game.round = 0; game.used.clear(); mostraQR(false);
       game.matchOrder = shuffle(order.slice());          // ordem sorteada, vale para todas as rodadas
       startRound();
     }
     function startRound() {
-      game.round += 1;
+      game.round += 1; libera();
       // quem entrou no meio da partida desenha no fim da fila, a partir desta rodada
       order.forEach(p => { if (game.matchOrder.indexOf(p) < 0) game.matchOrder.push(p); });
       game.matchOrder = game.matchOrder.filter(p => players.has(p));
@@ -258,7 +266,7 @@
       game.turnIndex += 1;
       if (game.turnIndex < game.drawOrder.length) return startTurn();
       if (game.round < game.settings.rounds) return startRound();
-      game.phase = 'end'; game.drawerId = null; game.word = null; game.revealUntil = null;
+      game.phase = 'end'; libera(); game.drawerId = null; game.word = null; game.revealUntil = null;
       broadcastState();
     }
     function stopModulo() { if (modulo) { try { modulo.stop(); } catch (e) { log('erro ao parar jogo: ' + e.message); } } modulo = null; }
@@ -267,25 +275,25 @@
       const factory = JOGOS[id];
       if (!factory) return;
       players.forEach(p => { p.score = 0; });
-      stopModulo();
+      stopModulo(); mostraQR(false);
       game.phase = 'play';
       const ctx = {
         palavra: () => pickWord().w,
         players, settings: game.settings, log,
-        order: () => order.slice(),
-        connected: () => order.filter(pid => { const p = players.get(pid); return p && p.conns > 0; }),
+        order: () => order.filter(pid => !espera(pid)), libera,
+        connected: () => order.filter(pid => { const p = players.get(pid); return p && p.conns > 0 && !p.espera; }),
         masterId: () => masterId,
         nameOf, shuffle,
         broadcastState, broadcastTV, toPlayer,
         addScore(pid, n) { const p = players.get(pid); if (p) p.score += n; },
-        finish() { stopModulo(); game.phase = 'end'; broadcastState(); },
+        finish() { stopModulo(); game.phase = 'end'; libera(); broadcastState(); },
       };
       modulo = factory(ctx);
       modulo.start();
       broadcastState();
     }
     function backToLobby() {
-      clearTimer();
+      clearTimer(); libera(); mostraQR(false);
       stopModulo();
       if (pendente) { aplicarPalavras(pendente.cats, pendente.info); pendente = null; }
       Object.assign(game, { phase: 'lobby', round: 0, drawerId: null, word: null, category: null, buzz: null,
@@ -298,6 +306,7 @@
     function handleAction(pid, a) {
       const isMaster = pid === masterId;
       const isDrawer = pid === game.drawerId;
+      if (espera(pid) && !isMaster && a.type !== 'avatar') return;
       switch (a.type) {
         case 'settings': {
           if (!isMaster || game.phase !== 'lobby') return;
@@ -319,6 +328,9 @@
         case 'menu':                        // o mestre manda a TV voltar ao menu de jogos
           if (isMaster) broadcastTV('menu', {});
           return;
+        case 'qr':                          // o mestre mostra ou esconde o QR code no canto da TV
+          if (!isMaster || game.phase === 'lobby') return;
+          mostraQR(a.on); break;
         case 'music':                       // o mestre liga/desliga a música a qualquer momento
           if (!isMaster) return;
           game.settings.music = !!a.on; break;
@@ -343,12 +355,12 @@
           if (!isDrawer || game.phase !== 'word') return;
           return beginDrawing();
         case 'hint':
-          if (game.phase !== 'drawing' || isDrawer || game.hintUsed || !game.settings.hints) return;
+          if (game.phase !== 'drawing' || isDrawer || espera(pid) || game.hintUsed || !game.settings.hints) return;
           if (game.hintVotes.indexOf(pid) < 0) game.hintVotes.push(pid);
           checkHint();
           break;
         case 'buzz': {
-          if (game.phase !== 'drawing' || isDrawer || game.buzz) return;
+          if (game.phase !== 'drawing' || isDrawer || espera(pid) || game.buzz) return;
           if (game.settings.attempts > 0 && (game.attemptsUsed[pid] || 0) >= game.settings.attempts) return;
           game.buzz = { pid };
           const rem = remainingMs();
@@ -383,13 +395,13 @@
           return endTurn(null, 'pulado');
         case 'endGame':
           if (!isMaster || game.phase === 'lobby') return;
-          clearTimer(); stopModulo(); game.phase = 'end'; game.drawerId = null; game.word = null; break;
+          clearTimer(); stopModulo(); game.phase = 'end'; libera(); game.drawerId = null; game.word = null; break;
         case 'lobby':
           if (!isMaster || game.phase !== 'end') return;
           return backToLobby();
         default:
           // ações do jogo ativo (telefone, bandeiras)
-          if (modulo && game.phase === 'play') { if (modulo.action(pid, a) !== false) broadcastState(); }
+          if (modulo && game.phase === 'play') { if (espera(pid) && ['bdAnswer', 'bdPin', 'bdHint'].indexOf(a.type) >= 0) return; if (modulo.action(pid, a) !== false) broadcastState(); }
           return;
       }
       broadcastState();
@@ -475,7 +487,7 @@
           if (players.size >= MAX_JOGADORES) return [403, { error: 'Sala cheia: o máximo é ' + MAX_JOGADORES + ' jogadores' }];
           // versão online: o transporte fixa o id do jogador (= conta anônima do Firebase)
           const pid = (b.pidFixo && !players.has(String(b.pidFixo))) ? String(b.pidFixo) : newId();
-          pl = { pid, name, score: 0, conns: 0 };
+          pl = { pid, name, score: 0, conns: 0, espera: game.phase !== 'lobby' && game.phase !== 'end' };
           players.set(pid, pl); order.push(pid);
           if (!masterId || !players.has(masterId)) masterId = pid;
         }

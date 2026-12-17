@@ -98,9 +98,10 @@
     d.innerHTML = '<div><div style="font-size:48px">⚠️</div>' + msg.replace(/[<>&]/g, '') + '<br><br><button onclick="location.reload()" style="font:inherit;padding:8px 20px;border:0;border-radius:12px;background:#ffd23f;color:#1b1440">Tentar de novo</button></div>';
     (document.body || document.documentElement).appendChild(d);
   }
+  // a primeira letra diz qual é o jogo: a página /entrar usa isso para levar o celular ao lugar certo
   function randomCode() {
     const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-    let s = ''; for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)];
+    let s = JOGO === 'bandeiras' ? 'B' : JOGO === 'telefone' ? 'T' : 'D'; for (let i = 0; i < 3; i++) s += A[Math.floor(Math.random() * A.length)];
     return s;
   }
 
@@ -163,7 +164,7 @@
         jogoFixo: JOGO,
         send,
         joinURL: () => base + '?sala=' + code + (JOGO ? '&jogo=' + JOGO : ''),
-        extraView: () => ({ tunnel: null, canTunnel: false, sv: 'online', sala: code, jogoFixo: JOGO }),
+        extraView: () => ({ tunnel: null, canTunnel: false, sv: 'online', sala: code, jogoFixo: JOGO, entrar: new URL('../entrar', base).href }),
         log: (m) => console.log('[jogo]', m),
       });
       window.__jogo = { game, code: () => code };

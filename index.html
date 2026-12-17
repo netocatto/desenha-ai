@@ -62,6 +62,10 @@
   .topbar .wordmini small { color: var(--muted); font-weight: 700; font-size: 12px; display: block; line-height: 1; margin-top: 2px; }
   .eyeBig { color: var(--ink); font-size: 18px; border-color: var(--cyan); }
   .eyeMini { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--card); background: var(--bg2); font-size: 20px; padding: 0; }
+  .eyeMini.qrTV { font-family: inherit; font-size: 15px; font-weight: 800; color: #fff; }
+  .qrTV.on { background: var(--cyan); border-color: var(--cyan); color: #1b1440; }
+  .qrTV[hidden] { display: none; }
+  .outra { display: block; text-align: center; color: var(--muted); font-weight: 700; padding: 10px; }
   .eyeMini.on { background: var(--cyan); border-color: var(--cyan); }
   .wordcard .w.hid { letter-spacing: 6px; color: #b9b0e6; }
   .timer { background: var(--yellow); color: #1b1440; font-weight: 800; font-size: 24px; border-radius: 12px; padding: 2px 12px; min-width: 70px; text-align: center; }
@@ -155,7 +159,7 @@
   .masterbar .btn { font-size: 14px; padding: 8px; }
   .status { position: fixed; top: 6px; right: 8px; font-size: 12px; color: var(--muted); z-index: 9; }
 </style>
-<script>(function(){var B="202612160918";function chk(force){fetch("versao.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(!j||j.build===B||new URLSearchParams(location.search).get("_v")===j.build)return;var livre=true;try{livre=!S||((S.phase==="lobby"||!S.phase)&&!(S.players||[]).length)}catch(e){}if(force||livre){var u=new URL(location.href);u.searchParams.set("_v",j.build);location.replace(u.toString())}}).catch(function(){})}chk(true);setInterval(function(){chk(false)},120000)})();</script>
+<script>(function(){var B="202612171200";function chk(force){fetch("versao.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(!j||j.build===B||new URLSearchParams(location.search).get("_v")===j.build)return;var livre=true;try{livre=!S||((S.phase==="lobby"||!S.phase)&&!(S.players||[]).length)}catch(e){}if(force||livre){var u=new URL(location.href);u.searchParams.set("_v",j.build);location.replace(u.toString())}}).catch(function(){})}chk(true);setInterval(function(){chk(false)},120000)})();</script>
 </head>
 <body>
 <div class="status" id="status"></div>
@@ -175,6 +179,7 @@
     </div>
     <div class="err" id="joinErr"></div>
     <button class="btn" id="joinBtn">Entrar ▶</button>
+    <a class="outra" href="../entrar/">Tenho o código de outra sala</a>
   </div>
 </section>
 
@@ -218,6 +223,7 @@
     <button class="btn ghost eyeBig" id="eyeBtn">👁 Mostrar palavra</button>
     <button class="btn pink" id="beginBtn">✏️ Começar a desenhar</button>
     <button class="btn ghost" id="swapBtn">🔄 Trocar palavra (1 vez)</button>
+    <button class="btn ghost qrTV" data-longo hidden>Mostrar QR code na TV</button>
   </div>
 </section>
 
@@ -225,6 +231,7 @@
 <section class="screen" id="s-draw">
   <div class="topbar">
     <div class="wordmini" id="miniWord"></div>
+    <button class="eyeMini qrTV" hidden aria-label="Mostrar o QR code na TV">QR</button>
     <button class="eyeMini" id="miniEye" aria-label="Mostrar ou ocultar a palavra">👁</button>
     <div class="timer" id="drawTimer">--</div>
   </div>
@@ -256,6 +263,12 @@
   <div class="grow center" id="guessBody"></div>
   <div class="hintBox center" id="hintBox" hidden></div>
   <div class="masterbar" id="mbGuess"><button class="btn ghost" data-m="skipTurn">⏭ Pular vez</button><button class="btn ghost" data-m="endGame">⏹ Encerrar partida</button><button class="btn ghost" id="musicBtn" style="flex:0 0 64px">🎵</button></div>
+  <button class="btn ghost qrTV" data-longo hidden>Mostrar QR code na TV</button>
+</section>
+
+<!-- CHEGOU NO MEIO -->
+<section class="screen" id="s-espera">
+  <div class="grow center"><div class="big">Você já está na sala!</div><p class="muted" style="font-size:20px" id="espTxt"></p></div>
 </section>
 
 <!-- RESULTADO -->
@@ -266,18 +279,19 @@
     <div class="big" id="rText"></div>
     <div class="rank" id="rRank"></div>
     <button class="btn" id="nextBtn">Próximo ▶ <span id="nextCount"></span></button>
+    <button class="btn ghost qrTV" data-longo hidden>Mostrar QR code na TV</button>
   </div>
 </section>
 
 <!-- TELEFONE SEM FIO -->
 <section class="screen" id="s-tf">
-  <div class="topbar"><div class="wordmini" id="tfLabel"></div><div class="timer" id="tfTimer">--</div></div>
+  <div class="topbar"><div class="wordmini" id="tfLabel"></div><button class="eyeMini qrTV" hidden aria-label="Mostrar o QR code na TV">QR</button><div class="timer" id="tfTimer">--</div></div>
   <div class="tfBody" id="tfBody"></div>
 </section>
 
 <!-- JOGO DAS BANDEIRAS -->
 <section class="screen" id="s-bd">
-  <div class="topbar"><div class="wordmini" id="bdLabel"></div><div class="timer" id="bdPtsBox">--</div></div>
+  <div class="topbar"><div class="wordmini" id="bdLabel"></div><button class="eyeMini qrTV" hidden aria-label="Mostrar o QR code na TV">QR</button><div class="timer" id="bdPtsBox">--</div></div>
   <div class="bdBody" id="bdBody"></div>
 </section>
 
@@ -288,22 +302,23 @@
     <div class="big" id="eWinner"></div>
     <div class="rank" id="eRank"></div>
     <button class="btn green" id="lobbyBtn">Nova partida</button>
+    <button class="btn ghost qrTV" data-longo hidden>Mostrar QR code na TV</button>
     <button class="btn ghost menuTV" hidden>☰ Voltar ao menu de jogos na TV</button>
     <p class="muted" id="eWait">Aguardando o mestre…</p>
   </div>
 </section>
 
-<script src="avatar.js?v=202612160918"></script>
-<script src="paises.js?v=202612160918"></script>
-<script src="mapa-dados.js?v=202612160918"></script>
-<script src="mapa.js?v=202612160918"></script>
+<script src="avatar.js?v=202612171200"></script>
+<script src="paises.js?v=202612171200"></script>
+<script src="mapa-dados.js?v=202612171200"></script>
+<script src="mapa.js?v=202612171200"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=202612160918"></script>
-<script src="online.js?v=202612160918"></script>
+<script src="firebase-config.js?v=202612171200"></script>
+<script src="online.js?v=202612171200"></script>
 <script>if (!new URLSearchParams(location.search).get("sala")) document.addEventListener("DOMContentLoaded", function () { document.getElementById("sala").style.display = ""; });</script>
-<script src="celular.js?v=202612160918"></script>
-<script src="cel-jogos.js?v=202612160918"></script>
+<script src="celular.js?v=202612171200"></script>
+<script src="cel-jogos.js?v=202612171200"></script>
 </body>
 </html>

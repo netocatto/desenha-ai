@@ -179,14 +179,23 @@ function onState(s) {
   else if (s.phase === 'end') renderEnd(s);
   else if (s.phase === 'play') { if (window.TVJogos) TVJogos.render(s, prev); }
   else renderGame(s, prev);
-  updateMusic();
+  updateMusic(); qrCanto(s);
+}
+
+// ---------- QR code no canto, pedido pelo mestre no meio da partida ----------
+let cantoDe = '';
+function qrCanto(s) {
+  const el = $('qrCanto'), on = !!(s.qr && s.sala && s.phase !== 'lobby' && window.qrcode); el.hidden = !on; document.body.classList.toggle('comQR', on);
+  if (!on || cantoDe === s.joinURL) return; cantoDe = s.joinURL;
+  const q = qrcode(0, 'L'); q.addData(s.joinURL); q.make();
+  el.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + `<b>${esc(s.sala)}</b><span>${esc(s.entrar.replace(/^https?:\/\//, ''))}</span>`;
 }
 
 // ---------- sala ----------
 function renderLobby(s, prev) {
   show('s-lobby');
   $('url').textContent = s.joinURL.replace(/^https?:\/\//, '').replace(/\/$/, '');
-  if (s.sala) $('url').innerHTML = esc(s.joinURL.replace(/^https?:\/\//, '').split('?')[0].replace(/\/$/, '')) + ' &nbsp;·&nbsp; sala <b style="color:var(--yellow);letter-spacing:.4vh">' + esc(s.sala) + '</b>';
+  if (s.sala) $('url').innerHTML = esc(s.entrar.replace(/^https?:\/\//, '')) + ' &nbsp;·&nbsp; sala <b style="color:var(--yellow);letter-spacing:.4vh">' + esc(s.sala) + '</b>';
   const nb = $('netBtn');
   nb.style.display = s.canTunnel ? 'block' : 'none';
   nb.classList.toggle('on', !!s.tunnel && s.tunnel !== 'error');
@@ -248,7 +257,7 @@ function renderGame(s, prev) {
   vis.forEach(p => {
     const d = document.createElement('div'); if (p.pid === s.drawerId) d.className = 'dr';
     const tries = (p.pid !== s.drawerId && s.phase === 'drawing' && p.attemptsUsed) ? `<span class="tries">${'✖'.repeat(p.attemptsUsed)}</span>` : '';
-    d.innerHTML = `<span>${avatarHTML(p.pid, p.name)} ${p.pid === s.drawerId ? '✏️ ' : ''}${esc(p.name)}${tries}</span><span>${p.score}</span>`;
+    d.innerHTML = `<span>${avatarHTML(p.pid, p.name)} ${p.pid === s.drawerId ? '✏️ ' : ''}${esc(p.name)}${p.espera ? ' ⏳' : ''}${tries}</span><span>${p.score}</span>`;
     sc.appendChild(d);
   });
 

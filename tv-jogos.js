@@ -361,7 +361,7 @@ window.TVJogos = (function () {
     ord.slice(0, 12).forEach(p => {
       const d = document.createElement('div');
       const err = g.erros && g.erros[p.pid] ? `<span class="tries">${'✖'.repeat(g.erros[p.pid])}</span>` : '';
-      d.innerHTML = `<span>${avatarHTML(p.pid, p.name)} ${esc(p.name)}${err}</span><span>${p.score}</span>`; sc.appendChild(d);
+      d.innerHTML = `<span>${avatarHTML(p.pid, p.name)} ${esc(p.name)}${p.espera ? ' ⏳' : ''}${err}</span><span>${p.score}</span>`; sc.appendChild(d);
     });
     if (ord.length > 12) { const d = document.createElement('div'); d.innerHTML = `<span class="muted">+ ${ord.length - 12} jogadores</span><span></span>`; sc.appendChild(d); }
     if (g.sub === 'result') { $('bdPts').textContent = g.resultado && g.resultado.points ? '+' + g.resultado.points : '0'; }

@@ -67,7 +67,7 @@
     const clear = () => { if (timer) clearTimeout(timer); timer = null; if (albumTimer) clearTimeout(albumTimer); albumTimer = null; };
 
     function startRound() {
-      round += 1;
+      round += 1; ctx.libera();          // quem chegou no meio entra agora
       part = ctx.shuffle(ctx.connected());
       if (!part.length) part = ctx.order();
       chains = part.map(pid => ({ owner: pid, items: [] }));

@@ -126,6 +126,11 @@ function onState(s) {
     if (s.phase === 'word' || s.phase === 'lobby') { strokes = []; queue = []; }
   }
 
+  document.querySelectorAll('.qrTV').forEach(b => {                 // só o mestre, e só durante a partida
+    b.hidden = !(s.me.isMaster && s.sala && s.phase !== 'lobby'); b.classList.toggle('on', !!s.qr);
+    if ('longo' in b.dataset) b.textContent = s.qr ? 'Esconder QR code da TV' : 'Mostrar QR code na TV';
+  });
+  if (s.me.espera && s.phase !== 'lobby' && s.phase !== 'end') return renderEspera(s);
   $('s-draw').classList.toggle('tf', s.phase === 'play');
   if (s.phase === 'lobby') return renderLobby(s);
   if (s.phase === 'play') return window.CelJogos ? CelJogos.render(s, prev) : null;
@@ -133,6 +138,13 @@ function onState(s) {
   if (s.phase === 'drawing') return s.me.isDrawer ? renderDraw(s, prev) : renderGuess(s, prev);
   if (s.phase === 'reveal') return renderReveal(s);
   if (s.phase === 'end') return renderEnd(s);
+}
+
+// chegou no meio da partida: espera a próxima rodada (ou a próxima partida, se esta é a última)
+function renderEspera(s) {
+  show('s-espera');
+  const g = s.g, bd = g && g.kind === 'bd', ultima = bd ? g.idx >= g.total : g ? g.round >= g.rounds : s.round >= s.totalRounds;
+  $('espTxt').textContent = 'A partida já começou. Você entra na próxima ' + (ultima ? 'partida' : bd ? 'bandeira' : 'rodada') + '. Enquanto isso, acompanhe pela TV.';
 }
 
 // ---------- sala ----------
@@ -447,6 +459,7 @@ function renderEnd(s) {
   $('eWait').style.display = s.me.isMaster ? 'none' : '';
 }
 $('lobbyBtn').onclick = () => api('lobby');
+document.querySelectorAll('.qrTV').forEach(b => b.onclick = () => api('qr', { on: !(S && S.qr) }));
 
 // ---------- voltar ao menu de jogos (só o mestre, e só na versão online) ----------
 document.querySelectorAll('.menuTV').forEach(b => b.onclick = () => {
