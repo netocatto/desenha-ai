@@ -489,7 +489,9 @@
           const pid = (b.pidFixo && !players.has(String(b.pidFixo))) ? String(b.pidFixo) : newId();
           pl = { pid, name, score: 0, conns: 0, espera: game.phase !== 'lobby' && game.phase !== 'end' };
           players.set(pid, pl); order.push(pid);
-          if (!masterId || !players.has(masterId)) masterId = pid;
+          // quem chegou primeiro na sessão é o mestre, em todos os jogos
+          const O = opts.ordem, meu = O ? O(pid) : 0;
+          if (!masterId || !players.has(masterId) || (O && game.phase === 'lobby' && meu < O(masterId))) masterId = pid;
         }
         if (b.avatar !== undefined) { pl.avatar = validAvatar(b.avatar); sendAvatars(); }
         log('→ ' + pl.name + ' entrou na sala');

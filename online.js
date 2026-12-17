@@ -98,13 +98,6 @@
     d.innerHTML = '<div><div style="font-size:48px">⚠️</div>' + msg.replace(/[<>&]/g, '') + '<br><br><button onclick="location.reload()" style="font:inherit;padding:8px 20px;border:0;border-radius:12px;background:#ffd23f;color:#1b1440">Tentar de novo</button></div>';
     (document.body || document.documentElement).appendChild(d);
   }
-  // a primeira letra diz qual é o jogo: a página /entrar usa isso para levar o celular ao lugar certo
-  function randomCode() {
-    const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-    let s = JOGO === 'bandeiras' ? 'B' : JOGO === 'telefone' ? 'T' : 'D'; for (let i = 0; i < 3; i++) s += A[Math.floor(Math.random() * A.length)];
-    return s;
-  }
-
   // jogo escolhido no menu da TV (?jogo=...); sem isso, o mestre escolhe no celular como antes
   const JOGO = ['desenha', 'telefone', 'bandeiras'].indexOf(params.get('jogo')) >= 0 ? params.get('jogo') : null;
 
@@ -147,24 +140,15 @@
 
     const ready = dbReady.then(async (d) => {
       db = d;
-      // cria uma sala com código livre (as regras recusam se já tiver dono)
-      for (let i = 0; i < 25 && !code; i++) {
-        const c = randomCode();
-        try {
-          const ex = await db.get('salas/' + c + '/host').catch(() => null);
-          if (ex) continue;
-          await db.set('salas/' + c + '/host', { uid: db.uid, criado: db.TS, online: true });
-          code = c;
-        } catch (e) { /* código ocupado: tenta outro */ }
-      }
-      if (!code) throw new Error('Não consegui criar a sala. Confira as regras do Realtime Database.');
+      code = await Sessao.abre(db, JOGO === 'bandeiras' ? 'B' : JOGO === 'telefone' ? 'T' : 'D', true);      // o código é o da sessão, igual em todos os jogos
       const base = new URL('./', location.href).href;
       game = DesenhaCore({
         categorias: window.PALAVRAS,
         jogoFixo: JOGO,
+        ordem: (u) => Sessao.ordem(u),
         send,
         joinURL: () => base + '?sala=' + code + (JOGO ? '&jogo=' + JOGO : ''),
-        extraView: () => ({ tunnel: null, canTunnel: false, sv: 'online', sala: code, jogoFixo: JOGO, entrar: new URL('../entrar', base).href }),
+        extraView: () => ({ tunnel: null, canTunnel: false, sv: 'online', sala: code.slice(1), jogoFixo: JOGO, entrar: new URL('../entrar', base).href }),
         log: (m) => console.log('[jogo]', m),
       });
       window.__jogo = { game, code: () => code };
@@ -216,7 +200,7 @@
 
     // fecha a sala e volta para o menu de jogos
     window.irMenu = async function () {
-      saindo = true;
+      saindo = true; Sessao.fecha();
       const ir = () => { location.href = new URL('../', location.href).href; };
       setTimeout(ir, 1500);
       try { if (db && code) { await db.cancelOnDisconnect('salas/' + code + '/host'); await db.remove('salas/' + code); } } catch { }
@@ -232,8 +216,10 @@
     const waiters = {};
     let connected = false, pingTimer = null;
 
+    if (code.length === 4) { Sessao.entrar(code); return; }          // código da sessão: a página de entrar acha o jogo
     const ready = dbReady.then((d) => {
       db = d;
+      if (code.length === 5) Sessao.segue(db, code);
       db.onConnected((on) => { connected = on; if (!on && es) es.fail(); if (on && es && !es.closed) presence(); });
       if (code) watch();
     });
@@ -245,7 +231,7 @@
       host = undefined; hostKnown = false; lastS = null; lastView = null; lastX = null;
       unsubs.push(db.onValue('salas/' + code + '/host', (h) => {
         host = h; hostKnown = true;
-        if (!h) status('Sala ' + code + ' não existe mais — leia o QR da TV de novo');
+        if (!h) status('A sala foi fechada na TV');
         else if (h.online === false) status('TV desconectada… aguardando');
         else status('');
       }));
@@ -293,6 +279,7 @@
         const el = document.getElementById('sala');
         code = ((el && el.value) || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
         if (!code) return resp(400, { error: 'Digite o código da sala (aparece na TV)' });
+        if (code.length === 4) { const c = code; code = ''; Sessao.entrar(c); return resp(400, { error: 'Procurando a sala…' }); }
         try { history.replaceState(null, '', '?sala=' + code); } catch { }
         watch();
       }
@@ -313,14 +300,14 @@
         const h = hostKnown ? host : await db.get('salas/' + code + '/host').catch(() => null);
         if (!h) {
           const wrong = code; code = (params.get('sala') || '') ? code : '';
-          return resp(404, { error: 'Sala ' + wrong + ' não encontrada. Confira o código na TV.' });
+          return resp(404, { error: 'Sala ' + wrong.slice(-4) + ' não encontrada. Confira o código na TV.' });
         }
         const req = Math.random().toString(36).slice(2, 10);
         const answer = new Promise((res) => { waiters[req] = res; setTimeout(() => { if (waiters[req]) { delete waiters[req]; res(null); } }, 12000); });
         db.push(inbox, { uid: db.uid, tipo: 'join', corpo, req });
         const r = await answer;
         if (!r) return resp(504, { error: 'A TV não respondeu. O jogo está aberto na TV?' });
-        lastX = null;
+        lastX = null; if (r.status === 200) Sessao.lembra(code);
         return resp(r.status, r.body);
       }
       return resp(404, { error: 'desconhecido' });

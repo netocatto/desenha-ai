@@ -24,7 +24,14 @@ function connect() {
   es.addEventListener('kicked', () => { es.close(); pid = null; LS.del('da_pid'); show('s-join'); $('joinErr').textContent = 'Você foi removido da sala.'; });
   es.onerror = () => setStatus('reconectando…');
 }
-function forget() { if (es) es.close(); pid = null; S = null; LS.del('da_pid'); show('s-join'); }
+function forget() { if (es) es.close(); pid = null; S = null; LS.del('da_pid'); show('s-join'); entraSozinho(); }
+// já entrou com nome em outro jogo desta sessão: entra direto, sem digitar de novo
+let jaTentou = false;
+function entraSozinho() {
+  const sala = (new URLSearchParams(location.search).get('sala') || '').toUpperCase();
+  if (jaTentou || performance.now() > 15000 || sala.length !== 5 || !Sessao.conhece(sala) || !$('name').value.trim()) return;
+  jaTentou = true; join();
+}
 
 // plano B: se o canal ao vivo ficar mudo (proxy/túnel segurando), consulta o servidor
 async function poll() {
@@ -51,7 +58,7 @@ async function api(type, extra = {}) {
 }
 
 // ---------- entrar ----------
-$('name').value = LS.get('da_name') || '';
+$('name').value = LS.get('da_name') || (LS.get('qm_nome') || '').slice(0, $('name').maxLength > 0 ? $('name').maxLength : 14);
 // ---------- avatar ----------
 let avChoice = LS.get('da_avc') || '';            // 'm' | 'f' | 'none' | '' (ainda não escolheu)
 let myAvatar = LS.get('da_avatar') || null;
@@ -93,7 +100,7 @@ async function join() {
     const r = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, pid, avatar: (avChoice === 'm' || avChoice === 'f') ? myAvatar : null }) });
     const j = await r.json();
     if (!r.ok) { $('joinErr').textContent = j.error || 'Erro'; return; }
-    pid = j.pid; LS.set('da_pid', pid); LS.set('da_name', name);
+    pid = j.pid; LS.set('da_pid', pid); LS.set('da_name', name); LS.set('qm_nome', name);
     $('joinErr').textContent = '';
     connect();
     if (j.state) onState(j.state);
@@ -493,4 +500,4 @@ setInterval(() => {
 function esc(t) { return String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
 // início
-if (pid) { connect(); poll(); } else show('s-join');
+if (pid) { connect(); poll(); } else { show('s-join'); entraSozinho(); }
